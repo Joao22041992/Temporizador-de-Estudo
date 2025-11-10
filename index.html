@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minhas Tarefas</title>
+    <link rel="stylesheet" href="style.css" />
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f5f5f5;
+        text-align: center;
+        padding: 30px;
+      }
+
+      /* Estilos da Barra de Navegação */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 20px;
+        background-color: #ffffff;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        z-index: 1002;
+        box-sizing: border-box;
+      }
+
+      .logo {
+        font-size: 20px;
+        font-weight: bold;
+      }
+
+      /* Estilos do Menu Hambúrguer */
+      #hamburger-menu {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        width: 30px;
+        height: 25px;
+        cursor: pointer;
+        z-index: 1001; /* Garante que fique acima do menu */
+      }
+
+      #hamburger-menu span {
+        display: block;
+        width: 100%;
+        height: 3px;
+        background-color: #000;
+        border-radius: 3px;
+      }
+
+      /* Estilos do Menu Lateral */
+      #side-menu {
+        position: fixed;
+        top: 0;
+        left: -250px; /* Escondido fora da tela */
+        width: 200px;
+        height: 100%;
+        background-color: #333;
+        padding-top: 60px;
+        transition: left 0.3s ease-in-out;
+        z-index: 1000;
+      }
+
+      #side-menu.open {
+        left: 0; /* Mostra o menu */
+      }
+
+      #side-menu a {
+        padding: 10px 15px;
+        text-decoration: none;
+        font-size: 18px;
+        color: white;
+        display: block;
+        background-color: #000;
+        margin: 10px;
+        border-radius: 5px;
+      }
+
+      /* Estilos do Temporizador */
+      #timer-container {
+        margin: 20px 0;
+      }
+
+      #timer {
+        font-size: 48px;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+
+      #timer-controls button {
+        margin: 0 5px;
+        width: 80px; /* Largura fixa para os botões */
+      }
+
+      input {
+        padding: 8px;
+        width: 60%;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+
+      button {
+        padding: 8px 15px;
+        background-color: #000000;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      li {
+        list-style: none;
+        background: white;
+        margin: 10px auto;
+        padding: 10px;
+        width: 60%;
+        border-radius: 5px;
+        text-align: left;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">Technology Company</div>
+      <!-- Ícone do Menu Hambúrguer -->
+      <div id="hamburger-menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </header>
+
+    <!-- Menu Lateral -->
+    <nav id="side-menu">
+      <a href="historico.html">Histórico</a>
+      <a href="Perfil.html">Perfil</a>
+    </nav>
+
+    <div class="main-content">
+      <h3>Minhas Tarefas Diárias</h3>
+      <!-- Container do Temporizador -->
+      <div id="timer-container">
+        <div id="timer">45:00</div>
+      </div>
+    </div>
+    <input type="text" id="novaTarefa" placeholder="Digite uma nova tarefa" />
+    <button id="adicionarBtn">Adicionar</button>
+
+    <ul id="listaTarefas"></ul>
+
+    <!-- Elemento de áudio para o alarme -->
+    <!-- IMPORTANTE: Substitua 'path/to/your/alarm.mp3' pelo caminho do seu arquivo de som -->
+    <audio id="alarmSound" src="path/to/your/alarm.mp3" preload="auto"></audio>
+
+    <script>
+      // Garante que todo o script só rode depois que a página estiver carregada
+      document.addEventListener("DOMContentLoaded", () => {
+        // --- Lógica para adicionar tarefas ---
+        const adicionarBtn = document.getElementById("adicionarBtn");
+        adicionarBtn.addEventListener("click", function () {
+          const input = document.getElementById("novaTarefa");
+          const texto = input.value.trim();
+
+          // Validação da tarefa
+          if (texto === "") {
+            alert("Digite uma tarefa antes de adicionar!");
+            return;
+          }
+
+          const lista = document.getElementById("listaTarefas");
+
+          const li = document.createElement("li");
+          li.textContent = texto;
+
+          const controlBtn = document.createElement("button");
+          controlBtn.textContent = "Play";
+          controlBtn.className = "task-control-btn";
+          controlBtn.style.marginLeft = "10px";
+          controlBtn.addEventListener("click", () => {
+            handleTimerControl(li, controlBtn, texto);
+          });
+
+          li.addEventListener("click", () => {
+            li.style.textDecoration =
+              li.style.textDecoration === "line-through"
+                ? "none"
+                : "line-through";
+          });
+
+          li.appendChild(controlBtn);
+          lista.appendChild(li);
+          input.value = "";
+        });
+
+        // --- Lógica para o Menu Hambúrguer ---
+        const hamburgerMenu = document.getElementById("hamburger-menu");
+        hamburgerMenu.addEventListener("click", function () {
+          document.getElementById("side-menu").classList.toggle("open");
+        });
+
+        // --- Lógica para o Temporizador ---
+        const timerDisplay = document.getElementById("timer");
+        const alarmSound = document.getElementById("alarmSound");
+
+        let timerInterval = null;
+        const historicoInicial =
+          JSON.parse(localStorage.getItem("historicoTarefas")) || [];
+        let timeLeft = 45 * 60; // 45 minutos em segundos
+        let isRunning = false;
+        let activeTask = null;
+        let notification = null;
+
+        function updateTimerDisplay() {
+          const minutes = Math.floor(timeLeft / 60);
+          const seconds = timeLeft % 60;
+          timerDisplay.textContent = `${String(minutes).padStart(
+            2,
+            "0"
+          )}:${String(seconds).padStart(2, "0")}`;
+        }
+
+        function showOrUpdateNotification(taskText) {
+          if (Notification.permission !== "granted") return;
+
+          const minutes = Math.floor(timeLeft / 60);
+          const body = `Tempo restante: ${minutes} min`;
+
+          if (notification) {
+            notification.close();
+          }
+
+          notification = new Notification(taskText, {
+            body: body,
+            tag: "task-timer",
+          });
+        }
+
+        function handleTimerControl(li, button, taskText) {
+          if (isRunning && activeTask !== li) {
+            alert("Termine a tarefa atual antes de iniciar outra!");
+            return;
+          }
+
+          if (isRunning) {
+            isRunning = false;
+            clearInterval(timerInterval);
+            button.textContent = "Play";
+            if (notification) {
+              notification.close();
+              notification = null;
+            }
+            toggleAllButtons(true);
+          } else {
+            if (Notification.permission === "default") {
+              Notification.requestPermission().then((permission) => {
+                if (permission === "granted") {
+                  startTimerFlow(li, button, taskText);
+                } else {
+                  alert(
+                    "Permissão para notificações negada. O timer funcionará apenas com a página aberta."
+                  );
+                  startTimerFlow(li, button, taskText);
+                }
+              });
+            } else {
+              startTimerFlow(li, button, taskText);
+            }
+          }
+        }
+
+        function startTimer(li, button, taskText) {
+          isRunning = true;
+          timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+
+            if (timeLeft > 0 && timeLeft % 60 === 0) {
+              showOrUpdateNotification(taskText);
+            }
+
+            if (timeLeft <= 0) {
+              clearInterval(timerInterval);
+              alarmSound.play();
+              alert("Próximo tempo!");
+
+              const historico =
+                JSON.parse(localStorage.getItem("historicoTarefas")) || [];
+              historico.push({
+                tarefa: taskText,
+                data: new Date().toLocaleString("pt-BR"),
+              });
+              localStorage.setItem(
+                "historicoTarefas",
+                JSON.stringify(historico)
+              );
+
+              li.remove();
+              if (notification) {
+                notification.close();
+                notification = null;
+              }
+              resetTimer();
+            }
+          }, 1000);
+        }
+
+        function startTimerFlow(li, button, taskText) {
+          activeTask = li;
+          startTimer(li, button, taskText);
+          button.textContent = "Pause";
+          showOrUpdateNotification(taskText);
+          toggleAllButtons(false, button);
+        }
+
+        function toggleAllButtons(enable, exceptButton = null) {
+          const allButtons = document.querySelectorAll(".task-control-btn");
+          allButtons.forEach((btn) => {
+            if (btn !== exceptButton) {
+              btn.disabled = !enable;
+            }
+          });
+        }
+
+        function resetTimer() {
+          isRunning = false;
+          activeTask = null;
+          clearInterval(timerInterval);
+          const historico =
+            JSON.parse(localStorage.getItem("historicoTarefas")) || [];
+          timeLeft = 45 * 60; // Reseta sempre para 45 minutos
+          updateTimerDisplay();
+          if (notification) {
+            notification.close();
+            notification = null;
+          }
+          toggleAllButtons(true);
+        }
+
+        // --- Código de Inicialização ---
+
+        // Inicializa o display do temporizador
+        updateTimerDisplay();
+
+        // Exibe mensagem de boas-vindas com o nome do usuário
+        const userProfile =
+          JSON.parse(localStorage.getItem("userProfile")) || {};
+        if (userProfile.name && userProfile.name.trim() !== "") {
+          // Atraso de 500ms para garantir que a página carregue visualmente antes do alerta
+          setTimeout(() => {
+            alert(`Ótimo dia, bons estudos ${userProfile.name}!`);
+          }, 500);
+        }
+      });
+    </script>
+  </body>
+</html>
